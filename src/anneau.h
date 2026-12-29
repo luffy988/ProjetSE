@@ -11,6 +11,10 @@ const char *nom_route(int route);
 void anneau_init(void);
 void secteur_occuper(int secteur, int numero);
 void secteur_liberer(int secteur);
-void secteur_avancer(int secteur,int numero);
+int secteur_avancer(int secteur, int numero); // 1 = avance, 0 = ordre de sortir
 int anneau_bloque(void);
+int anneau_nombre(void);
+int route_de_sortie(int secteur);
+void entrees_fermer(int valeur);
+void secteur_ordonner_sortie(int secteur);
 #endif
