@@ -1,0 +1,70 @@
+#include<pthread.h>
+#include<semaphore.h>
+#include<stdlib.h>
+#include"config.h"
+#include"file.h"
+
+typedef struct{
+    int numeros[PLACES_PAR_FILE];
+    int nombre;
+    pthread_mutex_t mutex;
+    pthread_cond_t tour; // la sonnette : "c'est ton tour"
+}FileAttente;
+
+static FileAttente files[NB_ROUTES];
+static sem_t places_libres;
+
+void file_init(void){
+    for(int r=0;r<NB_ROUTES;r++){
+        files[r].nombre=0;
+        pthread_mutex_init(&files[r].mutex,NULL);
+        pthread_cond_init(&files[r].tour,NULL);
+    }
+    sem_init(&places_libres,0,PLACES_PAR_FILE*NB_ROUTES);
+}
+
+int file_nombre(int route){
+    pthread_mutex_lock(&files[route].mutex);
+    int n=files[route].nombre;
+    pthread_mutex_unlock(&files[route].mutex);
+    return n;
+}
+/*on ajoute et retirer  un element a la file d'attente */
+int file_ajouter(int numero){
+    sem_wait (&places_libres); // attend une place
+    int r=rand()%NB_ROUTES; // une route au hazard
+    while(file_nombre(r)==PLACES_PAR_FILE){ //pleine?la suivante
+        r=(r+1)%NB_ROUTES;
+    }
+    pthread_mutex_lock(&files[r].mutex);
+    files[r].numeros[files[r].nombre]=numero; // en bout de file
+    files[r].nombre++;
+    pthread_mutex_unlock(&files[r].mutex);
+    return r;
+}
+
+int file_retirer(int route){
+    int numero=0;
+    pthread_mutex_lock(&files[route].mutex);
+    if(files[route].nombre>0){
+        numero=files[route].numeros[0]; 
+        files[route].nombre--;
+    for(int i=0;i<files[route].nombre;i++){
+        files[route].numeros[i]=files[route].numeros[i+1];
+    }
+    }
+    pthread_cond_broadcast(&files[route].tour); // la file a avancé
+    pthread_mutex_unlock(&files[route].mutex);
+    if(numero!=0){
+        sem_post(&places_libres); // libère une place
+    }
+    return numero;
+}
+
+void file_attendre_tour(int route, int numero){
+    pthread_mutex_lock(&files[route].mutex);
+    while(files[route].numeros[0]!=numero){ // pas encore premier ? on dort
+        pthread_cond_wait(&files[route].tour,&files[route].mutex);
+    }
+    pthread_mutex_unlock(&files[route].mutex);
+}

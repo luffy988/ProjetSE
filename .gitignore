@@ -1,0 +1,11 @@
+# Fichiers compilés
+build/
+rondpoint
+rondpoint_tsan
+
+# Ne jamais envoyer de clés ni d'archives
+*.key
+*.pem
+*.zip
+
+.vscode/

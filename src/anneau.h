@@ -1,0 +1,14 @@
+#ifndef ANNEAU_H
+#define ANNEAU_H
+
+#define NB_SECTEURS 8               /* secteurs de l'anneau : S0 à S7 */
+#define NB_ROUTES 4                 /* Sud, Est, Nord, Ouest */
+
+int secteur_sortie(int route);
+int secteur_entree(int route);
+int secteur_suivant(int secteur);
+const char *nom_route(int route);
+void anneau_init(void);
+void secteur_occuper(int secteur, int numero);
+void secteur_liberer(int secteur);
+#endif
