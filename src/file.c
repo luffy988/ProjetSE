@@ -3,10 +3,12 @@
 #include<stdlib.h>
 #include"config.h"
 #include"file.h"
+#define TAILLE_FILE 50 // large : une renvoyée est toujours acceptée
 
 typedef struct{
-    int numeros[PLACES_PAR_FILE];
+    int numeros[TAILLE_FILE];
     int nombre;
+    int renvoyees; // les voitures renvoyees par le garde fou
     pthread_mutex_t mutex;
     pthread_cond_t tour; // la sonnette : "c'est ton tour"
 }FileAttente;
@@ -17,6 +19,7 @@ static sem_t places_libres;
 void file_init(void){
     for(int r=0;r<NB_ROUTES;r++){
         files[r].nombre=0;
+        files[r].renvoyees=0;
         pthread_mutex_init(&files[r].mutex,NULL);
         pthread_cond_init(&files[r].tour,NULL);
     }
@@ -25,7 +28,7 @@ void file_init(void){
 
 int file_nombre(int route){
     pthread_mutex_lock(&files[route].mutex);
-    int n=files[route].nombre;
+    int n=files[route].nombre-files[route].renvoyees;
     pthread_mutex_unlock(&files[route].mutex);
     return n;
 }
@@ -43,7 +46,7 @@ int file_ajouter(int numero){
     return r;
 }
 
-int file_retirer(int route){
+int file_retirer(int route,int renvoyee){
     int numero=0;
     pthread_mutex_lock(&files[route].mutex);
     if(files[route].nombre>0){
@@ -53,9 +56,12 @@ int file_retirer(int route){
         files[route].numeros[i]=files[route].numeros[i+1];
     }
     }
+    if(renvoyee==1){
+        files[route].renvoyees--;
+    }
     pthread_cond_broadcast(&files[route].tour); // la file a avancé
     pthread_mutex_unlock(&files[route].mutex);
-    if(numero!=0){
+    if(numero!=0 && renvoyee==0){ // une renvoyée n'avait pas pris de place
         sem_post(&places_libres); // libère une place
     }
     return numero;
@@ -67,4 +73,20 @@ void file_attendre_tour(int route, int numero){
         pthread_cond_wait(&files[route].tour,&files[route].mutex);
     }
     pthread_mutex_unlock(&files[route].mutex);
+}
+
+void file_revenir(int route, int numero){
+    pthread_mutex_lock(&files[route].mutex);
+     files[route].numeros[files[route].nombre]=numero; // en bout de file
+    files[route].nombre++;
+    files[route].renvoyees++;
+    pthread_mutex_unlock(&files[route].mutex);
+}
+
+
+int file_renvoyees(int route){
+    pthread_mutex_lock(&files[route].mutex);
+    int n=files[route].renvoyees;
+    pthread_mutex_unlock(&files[route].mutex);
+    return n;
 }

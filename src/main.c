@@ -26,6 +26,7 @@ void *generateur_vehicules(void *arg)
         v->numero = numero;
         v->depart = file_ajouter(numero); // attend si les files sont pleines
         v->arrivee = rand() % NB_ROUTES;
+        v->renvois = 0;
         pthread_create(&t, NULL, vehicule, v);
         pthread_detach(t); // on n'attendra pas ce thread
     }

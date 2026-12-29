@@ -1,6 +1,6 @@
 #include<pthread.h>
 #include "anneau.h"
-static int occupant[NB_SECTEURS];
+static Vehicule *occupant[NB_SECTEURS]; // la fiche de la voiture, 0 = libre
 static int attendu[NB_SECTEURS]; // 1 si la voiture de derriere attend ce secteur
 static int ordre[NB_SECTEURS];   // 1 si la voiture de derrière doit sortir
 static int ferme[NB_SECTEURS];   // 1 si on ne peut plus entrer par ce secteur
@@ -33,12 +33,12 @@ void anneau_init(void){
     }
 }
 
-void secteur_occuper(int secteur, int numero){
+void secteur_occuper(int secteur, Vehicule *v){
     pthread_mutex_lock(&mutex[secteur]);
     while(occupant[secteur]!=0 || ferme[secteur]==1){ // occupé ? on dort
         pthread_cond_wait(&libre[secteur],&mutex[secteur]);
     }
-    occupant[secteur]=numero; // libre : on le prend
+    occupant[secteur]=v; // libre : on le prend
     pthread_mutex_unlock(&mutex[secteur]);
 }
 
@@ -49,7 +49,7 @@ void secteur_liberer(int secteur){
     pthread_mutex_unlock(&mutex[secteur]);
 }
 
-int secteur_avancer(int secteur, int numero){
+int secteur_avancer(int secteur, Vehicule *v){
     int suivant=secteur_suivant(secteur);
     int avance=1;
     pthread_mutex_lock(&mutex[suivant]);
@@ -62,7 +62,7 @@ int secteur_avancer(int secteur, int numero){
         ordre[suivant]=0;
         avance=0;
     }else{                       // réveillée parce que c'est libre
-        occupant[suivant]=numero;
+        occupant[suivant]=v;
     }
     pthread_mutex_unlock(&mutex[suivant]);
     if(avance==1){
@@ -124,4 +124,14 @@ void secteur_ordonner_sortie(int secteur){
     ordre[suivant]=1;
     pthread_cond_broadcast(&libre[suivant]);
     pthread_mutex_unlock(&mutex[suivant]);
+}
+
+Vehicule secteur_voiture(int secteur){
+    Vehicule copie={0,0,0,0};
+    pthread_mutex_lock(&mutex[secteur]);
+    if(occupant[secteur]!=0){
+        copie=*occupant[secteur];
+    }
+    pthread_mutex_unlock(&mutex[secteur]);
+    return copie;
 }

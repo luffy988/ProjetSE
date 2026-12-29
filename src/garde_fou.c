@@ -2,7 +2,25 @@
 
 #include "anneau.h"
 #include "etat.h"
+#include "file.h"
 #include "garde_fou.h"
+
+/* choisit une voiture devant une sortie : le plus petit score gagne */
+static int choisir(void){
+    int choix=1;
+    int meilleur=1000000;
+    for(int s=1;s<NB_SECTEURS;s=s+2){ // S1, S3, S5, S7
+        Vehicule v=secteur_voiture(s);
+        int route=route_de_sortie(s);
+        int chemin=(secteur_sortie(v.arrivee)-s+NB_SECTEURS)%NB_SECTEURS;
+        int score=1000*file_renvoyees(route)+100*v.renvois+10*file_nombre(route)-chemin;
+        if(score<meilleur){
+            meilleur=score;
+            choix=s;
+        }
+    }
+    return choix;
+}
 
 void *garde_fou(void *arg){ // toutes les demi-secondes 
     (void)arg;
@@ -14,8 +32,9 @@ void *garde_fou(void *arg){ // toutes les demi-secondes
             entrees_fermer(1);
             ferme=1;
             dormir_ms(2000); // le temps de voir le blocage
-            printf("Garde-fou: la voiture en S1 sort ici\n");
-            secteur_ordonner_sortie(1);
+            int s=choisir();
+            printf("Garde-fou: v%d sort ici, en S%d\n",secteur_voiture(s).numero,s);
+            secteur_ordonner_sortie(s);
         }
         if(ferme==1 && anneau_nombre()<=4){
             entrees_fermer(0);
