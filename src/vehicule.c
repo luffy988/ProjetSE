@@ -21,10 +21,8 @@ void *vehicule(void *arg)
     sleep(1);
 
     while (secteur != fin) { // 4. avancer jusqu'à la sortie
-        int suivant = secteur_suivant(secteur);
-        secteur_occuper(suivant, v->numero); // prendre le secteur de devant
-        secteur_liberer(secteur);            // puis lâcher l'ancien, et sonner
-        secteur = suivant;
+       secteur_avancer(secteur,v->numero);
+       secteur=secteur_suivant(secteur);
         printf("v%d avance en S%d\n", v->numero, secteur);
         sleep(1);
     }

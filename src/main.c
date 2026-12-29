@@ -12,6 +12,7 @@
 #include "passage.h"
 #include "pieton.h"
 #include "vehicule.h"
+#include "garde_fou.h"
 
 void *generateur_vehicules(void *arg)
 {
@@ -50,7 +51,7 @@ void *generateur_pietons(void *arg)
 
 int main(void)
 {
-    pthread_t g1, g2;
+    pthread_t g1, g2,g3;
 
     etat_init();
     file_init();
@@ -59,7 +60,9 @@ int main(void)
 
     pthread_create(&g1, NULL, generateur_vehicules, NULL);
     pthread_create(&g2, NULL, generateur_pietons, NULL);
+    pthread_create(&g3,NULL,garde_fou,NULL);
     pthread_join(g1, NULL);
     pthread_join(g2, NULL);
+    pthread_join(g3, NULL);
     return 0;
 }
