@@ -4,6 +4,7 @@
 #include "etat.h"
 #include "file.h"
 #include "garde_fou.h"
+#include "passage.h"
 
 /* choisit une voiture devant une sortie : le plus petit score gagne */
 static int choisir(void){
@@ -34,12 +35,18 @@ void *garde_fou(void *arg){ // toutes les demi-secondes
             dormir_ms(2000); // le temps de voir le blocage
             int s=choisir();
             printf("Garde-fou: v%d sort ici, en S%d\n",secteur_voiture(s).numero,s);
+            passage_fermer(route_de_sortie(s)); // pour qu'elle sorte vite
             secteur_ordonner_sortie(s);
         }
         if(ferme==1 && anneau_nombre()<=4){
             entrees_fermer(0);
             ferme=0;
             printf("Entrees rouvertes\n");
+        }
+        for(int r=0;r<NB_ROUTES;r++){ // les 4 passages pietons
+            if(passage_famine(r)==1){
+                printf("FAMINE: passage %s ferme aux nouveaux pietons\n",nom_route(r));
+            }
         }
     }
     return NULL;

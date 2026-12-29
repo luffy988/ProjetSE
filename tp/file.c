@@ -23,7 +23,7 @@ void *consommateur(void *arg){
     int route =0;
     sleep(2);
     while(sorti<NB_VEHICULES){
-        int numero=file_retirer(route);
+        int numero=file_retirer(route,0);
         if(numero!=0){
             printf("  -vehicule %d quitte la file %s\n", numero, nom_route(route));
             sorti++;

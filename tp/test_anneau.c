@@ -29,6 +29,7 @@ int main(void)
         v->numero = i + 1;
         v->depart = file_ajouter(v->numero);
         v->arrivee = rand() % NB_ROUTES;
+        v->renvois = 0;
         pthread_create(&threads[i], NULL, vehicule, v);
         sleep(PAUSE);
     }
